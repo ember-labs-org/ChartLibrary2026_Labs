@@ -1,4 +1,4 @@
-# Methodology: Chart library
+# Methodology: 2026 chart library
 
 ## What the tool shows
 
