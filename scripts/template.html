@@ -131,7 +131,8 @@ dialog::backdrop{background:rgba(25,34,56,.82)}
 .acts .pri:hover{background:#fff;border-color:#fff}
 .acts .sec{background:none;color:#fff;border:2px solid #fff}
 .acts .sec:hover{border-color:var(--el-yellow)}
-.acts .lic{font-size:11.5px;color:var(--el-muted);margin-left:2px}
+.lic{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--el-muted);max-width:720px}
+.lic strong{color:var(--text);font-weight:600}
 .quiet{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
 .quiet a{font-size:12.5px;color:var(--el-muted);text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
 .quiet button{font:inherit;font-size:12.5px;color:var(--el-muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px}
@@ -166,7 +167,7 @@ dialog::backdrop{background:rgba(25,34,56,.82)}
   .dfoot{padding:14px 12px calc(20px + env(safe-area-inset-bottom,0px))}
   .acts{flex-direction:column;align-items:stretch}
   .acts a{text-align:center;padding:12px 14px}
-  .acts .lic{margin:0;text-align:center}
+  .lic{text-align:left}
 }
 @media (max-width:560px){body{padding-left:14px;padding-right:14px}}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .12s}}
@@ -224,8 +225,8 @@ dialog::backdrop{background:rgba(25,34,56,.82)}
     <div class="acts">
       <a class="pri" id="vdl" download>Download image</a>
       <a class="sec" id="vlink" target="_blank" rel="noopener">Read the report</a>
-      <span class="lic" id="vlic">CC-BY-4.0, ember-energy.org</span>
     </div>
+    <p class="lic" id="vlic"></p>
     <div class="data" id="vdata"></div>
   </div>
 </dialog>
@@ -418,7 +419,15 @@ function open(c, push){
   $('vt').textContent = c.t || 'Untitled chart'; $('vs').textContent = c.s; $('vs').style.display = c.s ? '' : 'none';
   $('vd').textContent = c.dt; $('vr').textContent = c.rt; $('vsrc').textContent = c.src || 'Not given';
   $('vlink').href = c.ru;
-  const dl = $('vdl'); dl.href = IMG + c.img; dl.download = c.img; dl.style.display = c.nodl ? 'none' : ''; $('vlic').style.display = c.nodl ? 'none' : '';
+  // Download only for charts with a source line; the licence label names the chart's sources so they can be credited on reuse
+  const canDl = !c.nodl && !!c.src;
+  const dl = $('vdl'); dl.href = IMG + c.img; dl.download = c.img; dl.style.display = canDl ? '' : 'none';
+  const lic = $('vlic'); lic.textContent = ''; lic.style.display = canDl ? '' : 'none';
+  if (canDl) {
+    const b1 = document.createElement('strong'); b1.textContent = 'Chart: Ember, CC BY 4.0. ';
+    const b2 = document.createElement('strong'); b2.textContent = 'Data: ';
+    lic.append(b1, b2, c.src, /[.!?]$/.test(c.src) ? ' ' : '. ', 'Credit the original sources when reusing.');
+  }
   $('vcopy').textContent = 'Copy link to this chart'; $('vembed').textContent = 'Copy embed code';
   // Flourish's own embed script sizes the frame to the chart
   // Image first (instant), then the live Flourish chart on top once it has loaded
