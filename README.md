@@ -19,6 +19,7 @@ An [Ember Labs](https://ember-labs.org/) prototype. Ember Labs tools are experim
 | `index.html` | The tool itself |
 | `data/` | Pre-built data files the tool reads, plus `data/README.md` listing each source and its licence |
 | `scripts/` | Any scripts that fetch or process data |
+| `analytics.js` | Ember Labs usage tracking (Umami: cookieless, no personal data). Lists the events it records and the page elements it relies on |
 | `METHODOLOGY.md` | Sources, method, assumptions and the AI disclosure. Linked from inside the tool |
 | `data.json` | The chart data `index.html` embeds, also read by the image renderer |
 | `images/` | Chart images rendered by the workflow (not committed) |
