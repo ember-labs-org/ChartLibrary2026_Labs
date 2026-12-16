@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2026 chart library | Ember Labs</title>
+<!-- Ember Labs: lets the Labs page size its frame to fit this tool -->
+<script src="https://cdn.jsdelivr.net/npm/@iframe-resizer/child@5.5.9" async></script>
 <!-- Ember Labs: cookieless usage analytics (Umami) and event tracking (analytics.js lists the events) -->
 <script defer src="https://cloud.umami.is/script.js" data-website-id="6190ccfa-b0f2-4ed2-8b40-3faf365e9485" data-domains="ember-labs-org.github.io" data-performance="true"></script>
 <script defer src="analytics.js"></script>
@@ -448,8 +450,28 @@ function open(c, push){
   const vd = $('vdata'); vd.textContent = ''; vd.style.display = c.ds.length ? '' : 'none';
   if (c.ds.length) { const l = document.createElement('span'); l.textContent = 'Ember data source'; vd.append(l, ...dataLinks(c)); }
   if (!view.open) { view.showModal(); view.scrollTop = 0; }
+  placeView();
   if (push) try { history.pushState({chart: c.id}, '', '#chart-' + c.id); } catch (e) {}
 }
+/* Inside the Ember Labs page, the frame grows to the tool's full height, so a centred dialog would
+   open off-screen. The frame resizer reports where the frame sits on the Labs page; keep the chart
+   view in the part of the frame the visitor can see, and follow the page as it scrolls. */
+let parentView = null;
+function placeView(){
+  if (!parentView || !view.open) return;
+  const vh = parentView.viewport.height, top = Math.max(0, -parentView.iframe.top);
+  const phone = matchMedia('(max-width:640px)').matches, pad = phone ? 0 : 16;
+  view.style.margin = phone ? '0' : '0 auto';
+  view.style.top = (top + pad) + 'px'; view.style.bottom = 'auto';
+  view.style.maxHeight = (vh - 2 * pad) + 'px';
+  if (phone) view.style.height = vh + 'px';
+}
+function watchParent(){
+  if (!window.parentIframe || !window.parentIframe.getParentProps) return false;
+  window.parentIframe.getParentProps(d => { parentView = d; placeView(); });
+  return true;
+}
+if (window.self !== window.top) { let n = 0; const t = setInterval(() => { if (watchParent() || ++n > 40) clearInterval(t); }, 250); }
 grid.addEventListener('click', e => { const b = e.target.closest('.open'); if (b) open(byId.get(b.dataset.id), true); });
 /* Flourish graphics post their height to the parent page; use it to size the frame */
 window.addEventListener('message', e => {
