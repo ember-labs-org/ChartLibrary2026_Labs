@@ -449,15 +449,19 @@ function open(c, push){
   }
   const vd = $('vdata'); vd.textContent = ''; vd.style.display = c.ds.length ? '' : 'none';
   if (c.ds.length) { const l = document.createElement('span'); l.textContent = 'Ember data source'; vd.append(l, ...dataLinks(c)); }
-  placeView();   // before opening, so moving focus into the view doesn't scroll the Labs page
-  if (!view.open) { view.showModal(); view.scrollTop = 0; }
-  placeView();
+  withParent(() => {
+    placeView();   // before opening, so moving focus into the view doesn't scroll the Labs page
+    if (!view.open) { view.showModal(); view.scrollTop = 0; }
+    placeView();
+  });
   if (push) try { history.pushState({chart: c.id}, '', '#chart-' + c.id); } catch (e) {}
 }
 /* Inside the Ember Labs page, the frame grows to the tool's full height, so a centred dialog would
-   open off-screen. The frame resizer reports where the frame sits on the Labs page; keep the chart
-   view in the part of the frame the visitor can see, and follow the page as it scrolls. */
-let parentView = null;
+   open off-screen. Ask the Labs page (through the frame resizer) where the frame sits on screen, and
+   keep the chart view in the part the visitor can see. The Labs page only sends this when asked, so
+   ask each time a chart opens, and again if the visitor scrolls while it's open. */
+const inFrame = window.self !== window.top;
+let parentView = null, stopWatching = null;
 function placeView(){
   if (!parentView) return;
   const vh = parentView.viewport.height, top = Math.max(0, -parentView.iframe.top);
@@ -467,16 +471,20 @@ function placeView(){
   view.style.maxHeight = (vh - 2 * pad) + 'px';
   if (phone) view.style.height = vh + 'px';
 }
-let stopWatching = null;
-function watchParent(){
-  if (!window.parentIframe || !window.parentIframe.getParentProps) return false;
+function askParent(then){
+  const pi = window.parentIframe;
+  if (!inFrame || !pi || !pi.getParentProps) { if (then) then(); return; }
   if (stopWatching) try { stopWatching(); } catch (e) {}
-  stopWatching = window.parentIframe.getParentProps(d => { parentView = d; placeView(); });
-  return true;
+  let first = then;
+  stopWatching = pi.getParentProps(d => { parentView = d; placeView(); if (first) { const f = first; first = null; f(); } });
+  if (first) setTimeout(() => { if (first) { const f = first; first = null; f(); } }, 400);  // don't wait for ever
 }
-/* Closing the view steps back in the browser history, which ends the resizer's updates: start them again. */
-view.addEventListener('close', () => setTimeout(watchParent, 300));
-if (window.self !== window.top) { let n = 0; const t = setInterval(() => { if (watchParent() || ++n > 40) clearInterval(t); }, 250); }
+const withParent = fn => askParent(fn);
+let asking = 0;
+['wheel', 'touchmove', 'keydown'].forEach(t => window.addEventListener(t, () => {
+  if (!view.open || !inFrame) return;
+  clearTimeout(asking); asking = setTimeout(() => askParent(), 120);
+}, {passive: true}));
 grid.addEventListener('click', e => { const b = e.target.closest('.open'); if (b) open(byId.get(b.dataset.id), true); });
 /* Flourish graphics post their height to the parent page; use it to size the frame */
 window.addEventListener('message', e => {
