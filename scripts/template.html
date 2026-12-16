@@ -449,6 +449,7 @@ function open(c, push){
   }
   const vd = $('vdata'); vd.textContent = ''; vd.style.display = c.ds.length ? '' : 'none';
   if (c.ds.length) { const l = document.createElement('span'); l.textContent = 'Ember data source'; vd.append(l, ...dataLinks(c)); }
+  placeView();   // before opening, so moving focus into the view doesn't scroll the Labs page
   if (!view.open) { view.showModal(); view.scrollTop = 0; }
   placeView();
   if (push) try { history.pushState({chart: c.id}, '', '#chart-' + c.id); } catch (e) {}
@@ -458,7 +459,7 @@ function open(c, push){
    view in the part of the frame the visitor can see, and follow the page as it scrolls. */
 let parentView = null;
 function placeView(){
-  if (!parentView || !view.open) return;
+  if (!parentView) return;
   const vh = parentView.viewport.height, top = Math.max(0, -parentView.iframe.top);
   const phone = matchMedia('(max-width:640px)').matches, pad = phone ? 0 : 16;
   view.style.margin = phone ? '0' : '0 auto';
@@ -466,11 +467,15 @@ function placeView(){
   view.style.maxHeight = (vh - 2 * pad) + 'px';
   if (phone) view.style.height = vh + 'px';
 }
+let stopWatching = null;
 function watchParent(){
   if (!window.parentIframe || !window.parentIframe.getParentProps) return false;
-  window.parentIframe.getParentProps(d => { parentView = d; placeView(); });
+  if (stopWatching) try { stopWatching(); } catch (e) {}
+  stopWatching = window.parentIframe.getParentProps(d => { parentView = d; placeView(); });
   return true;
 }
+/* Closing the view steps back in the browser history, which ends the resizer's updates: start them again. */
+view.addEventListener('close', () => setTimeout(watchParent, 300));
 if (window.self !== window.top) { let n = 0; const t = setInterval(() => { if (watchParent() || ++n > 40) clearInterval(t); }, 250); }
 grid.addEventListener('click', e => { const b = e.target.closest('.open'); if (b) open(byId.get(b.dataset.id), true); });
 /* Flourish graphics post their height to the parent page; use it to size the frame */
