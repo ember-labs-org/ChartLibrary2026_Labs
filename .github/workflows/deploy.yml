@@ -56,7 +56,7 @@ jobs:
           key: chart-images-${{ github.run_id }}
 
       - name: Stage the site
-        run: mkdir _site && cp index.html data.json _site/ && cp -r images _site/
+        run: mkdir _site && cp index.html data.json analytics.js _site/ && cp -r images _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
