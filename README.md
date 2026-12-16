@@ -8,8 +8,8 @@ An [Ember Labs](https://ember-labs.org/) prototype. Ember Labs tools are experim
 
 | Role | Person |
 | :-- | :-- |
-| Owner | Lauren Orso (lauren@ember-energy.org) |
-| Backup | Ardhi (ardhi@ember-energy.org) |
+| Owner | Lauren Orso |
+| Backup | Ardhi |
 | Team | Visual Storytelling |
 
 ## What's in this repo

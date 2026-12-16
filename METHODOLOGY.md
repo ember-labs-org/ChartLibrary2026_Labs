@@ -41,4 +41,4 @@ As per Ember's AI use policy, responsibility for the quality and accuracy of the
 
 ## Contact
 
-Lauren Orso, lauren@ember-energy.org
+Lauren Orso (Visual Storytelling, Ember)
