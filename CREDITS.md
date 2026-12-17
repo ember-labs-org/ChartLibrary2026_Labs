@@ -1,4 +1,4 @@
-# Credits: 2026 chart library
+# Credits: Ember’s 2026 chart library
 
 The short text users see inside the tool: the source credits and the AI use disclosure. Copy it into the credits block at the bottom of the tool (`index.html`), or into the tool's info panel if it has one. Keep it to a few lines: the Ember Labs page around the tool has its own footer, so this isn't a second page footer.
 

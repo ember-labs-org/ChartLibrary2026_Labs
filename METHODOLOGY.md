@@ -1,4 +1,4 @@
-# Methodology: 2026 chart library
+# Methodology: Ember’s 2026 chart library
 
 ## What the tool shows
 

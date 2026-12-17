@@ -1,4 +1,4 @@
-# 2026 chart library
+# Ember’s 2026 chart library
 
 A searchable library of every Flourish chart in Ember's 2026 reports, with the open Ember dataset behind each chart where one is named.
 
