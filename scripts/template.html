@@ -140,6 +140,7 @@ dialog::backdrop{background:rgba(25,34,56,.82)}
 .quiet a{font-size:12.5px;color:var(--el-muted);text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
 .quiet button{font:inherit;font-size:12.5px;color:var(--el-muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px}
 .quiet button:hover{color:var(--text)}
+#vsel{display:block;width:100%;margin-top:8px;padding:6px 8px;font:inherit;font-size:12.5px;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--el-divider);border-radius:4px}
 @media (max-width:640px){
   .search label{font-size:12px}
   .filters{display:block;margin-top:10px}
@@ -215,6 +216,7 @@ dialog::backdrop{background:rgba(25,34,56,.82)}
   <div class="dhead">
     <div><h2 id="vt"></h2><p id="vs"></p>
       <div class="quiet"><button type="button" id="vcopy">Copy link to this chart</button><button type="button" id="vembed">Copy embed code</button><a id="vlive" target="_blank" rel="noopener">Open interactive chart</a></div>
+      <input id="vsel" type="text" readonly aria-label="Text to copy" style="display:none">
     </div>
     <button class="x" type="button" id="vx">Close</button>
   </div>
@@ -431,12 +433,15 @@ function open(c, push){
     const b2 = document.createElement('strong'); b2.textContent = 'Data: ';
     lic.append(b1, b2, c.src, /[.!?]$/.test(c.src) ? ' ' : '. ', 'Credit the original sources when reusing.');
   }
-  $('vcopy').textContent = 'Copy link to this chart'; $('vembed').textContent = 'Copy embed code';
+  $('vcopy').textContent = 'Copy link to this chart'; $('vembed').textContent = 'Copy embed code'; $('vsel').style.display = 'none';
   // Flourish's own embed script sizes the frame to the chart
   // Image first (instant), then the live Flourish chart on top once it has loaded
-  const f = $('vf'); f.textContent = ''; f.style.height = '';
+  const f = $('vf'); f.textContent = ''; f.style.height = ''; f.style.aspectRatio = '';
   const im = document.createElement('img'); im.alt = ''; im.src = IMG + c.img;
-  im.onload = () => { if (current === c && !f.dataset.sized && !f.classList.contains('still')) f.style.height = Math.round(f.clientWidth * im.naturalHeight / im.naturalWidth) + 'px'; };
+  // Give the frame the image's proportions. Inside the Labs page the dialog may still be hidden (width 0)
+  // when a cached image loads, so a pixel height worked out from the width would collapse; a ratio holds
+  // whenever the dialog opens. Flourish's own height message replaces it once the live chart has loaded.
+  im.onload = () => { if (current === c && !f.dataset.sized && !f.classList.contains('still') && im.naturalWidth) { f.style.aspectRatio = im.naturalWidth + ' / ' + im.naturalHeight; f.style.height = 'auto'; } };
   im.onerror = () => im.remove();
   delete f.dataset.sized;
   const phone = matchMedia('(max-width:640px)').matches;
@@ -491,7 +496,7 @@ window.addEventListener('message', e => {
   if (!/flo\.uri\.sh|flourish\.studio/.test(e.origin) || !current) return;
   let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
   const h = d && (d.height ?? (d.data && d.data.height));
-  if (typeof h === 'number' && h > 50) { const f = $('vf'); f.style.height = Math.ceil(h) + 'px'; f.dataset.sized = 1; }
+  if (typeof h === 'number' && h > 50) { const f = $('vf'); f.style.aspectRatio = ''; f.style.height = Math.ceil(h) + 'px'; f.dataset.sized = 1; }
 });
 function requestClose(){ if (history.state && history.state.chart) history.back(); else view.close(); }
 $('vx').addEventListener('click', requestClose);
@@ -507,14 +512,29 @@ window.addEventListener('popstate', () => {
   if (m && byId.has(m[1])) open(byId.get(m[1]), false);
   else if (view.open) { viaHistory = true; view.close(); }
 });
-/* Copy, or on a touch device hand to the native share sheet */
+/* Copy, or on a touch device hand to the native share sheet.
+   Inside the Ember Labs page the tool runs in a frame from another domain, where the browser refuses
+   navigator.clipboard unless the Labs page's iframe allows it, so fall back to the older copy command,
+   and failing that show the text in a box the visitor can select. */
+function legacyCopy(text){
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+  view.append(ta); ta.focus(); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+function showManual(text){
+  const box = $('vsel'); box.value = text; box.style.display = ''; box.focus(); box.select();
+}
 async function shareOrCopy(btn, text, label, payload){
   const done = t => { btn.textContent = t; setTimeout(() => btn.textContent = label, 2000); };
+  $('vsel').style.display = 'none';
   if (navigator.share && matchMedia('(pointer:coarse)').matches) {
     try { await navigator.share(payload); done('Shared'); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
+  if (legacyCopy(text)) { done('Copied'); return; }   // synchronous, so it keeps the click's permission
   try { await navigator.clipboard.writeText(text); done('Copied'); }
-  catch (e) { done('Select and copy: ' + text); }
+  catch (e) { done('Select the text below and copy it'); showManual(text); }
 }
 $('vcopy').addEventListener('click', () => current && shareOrCopy($('vcopy'), location.href, 'Copy link to this chart', {title: current.t, url: location.href}));
 $('vembed').addEventListener('click', () => current && shareOrCopy($('vembed'), embedCode(current.id), 'Copy embed code', {title: current.t, text: embedCode(current.id)}));
